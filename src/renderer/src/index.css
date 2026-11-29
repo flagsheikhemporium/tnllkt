@@ -1,0 +1,652 @@
+/* free signals: https://194-242-56-10.sslip.io/m/gh */
+@import 'tailwindcss';
+/* Bundled, not fetched: the renderer's CSP forbids remote stylesheets and font
+   files, so the two families ship in the app. Variable weights (100–900) mean
+   one file per family covers every weight the UI uses. */
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * Jev Realtime's look, in five rules.
+ *
+ *   1. QUIET CHROME, LOUD NUMBERS. Surfaces are near-neutral greys a step
+ *      apart, separated by hairlines. Nothing in the chrome competes with a
+ *      price or a P&L: status is a dot and a word, not a coloured badge.
+ *
+ *   2. COLOUR IS RATIONED TO MEANING. Green and red are money and direction.
+ *      Amber is "held back". The accent is the thing to do next. A colour
+ *      spent on decoration is one that can no longer tell the truth.
+ *
+ *   3. ONE TYPEFACE FOR WORDS AND FIGURES. Inter throughout, with tabular
+ *      figures wherever a number can change, so a column of money never
+ *      jitters. Monospace is kept for keys, which are strings, not numbers.
+ *
+ *   4. SAY IT ONCE. A figure appears in one place on screen; explanations
+ *      live in tooltips, not in the layout.
+ *
+ *   5. MOTION CONFIRMS, IT DOES NOT DECORATE. Values ease to their new
+ *      position and a fill pops once. Nothing flashes because a price ticked.
+ * ═════════════════════════════════════════════════════════════════════════ */
+
+@theme static {
+  /* ── Light palette (dark overrides below) ─────────────────────────────── */
+  --color-bg: #f8f9fa;
+  --color-rail: #f3f4f6;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f2f4;
+  --color-surface-3: #e4e6e9;
+  --color-border: #e2e4e7;
+  --color-muted: #686d76;
+  --color-text: #121418;
+  --color-accent: #2563eb;
+  --color-accent-fg: #ffffff;
+  --color-up: #0c8a5a;
+  --color-down: #d23a33;
+  --color-warn: #b45309;
+  --color-btn: #121418;
+  --color-btn-fg: #ffffff;
+  /* Destructive controls. Kept apart from `--color-down` so a delete button
+     never reads as a loss figure, and a loss figure never as a warning. */
+  --color-armed: #d23a33;
+
+  /* ── Derived lines and text ───────────────────────────────────────────
+     Indirected through non-theme variables ON PURPOSE: Tailwind inlines
+     theme-to-theme var() references at build time, which would freeze these
+     to the light palette. */
+  --color-hairline: var(--line);
+  --color-hairline-strong: var(--line-strong);
+  --color-line-faint: var(--line-faint);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+
+  /* ── Type ─────────────────────────────────────────────────────────────── */
+  --font-sans: 'Inter Variable', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'SF Mono', ui-monospace, Consolas, monospace;
+  --text-2xs: 10.5px;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-base: 13px;
+  --text-md: 13.75px;
+  --text-lg: 15px;
+  --text-xl: 17px;
+  --text-2xl: 22px;
+
+  /* ── Radii — inner radius = outer − padding ───────────────────────────── */
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius-md: 9px;
+  --radius-lg: 12px;
+  --radius-xl: 15px;
+
+  /* ── Motion ───────────────────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 280ms;
+
+  /* ── Chrome metrics ───────────────────────────────────────────────────── */
+  --h-header: 48px;
+  --h-status: 28px;
+  --h-row: 34px;
+}
+
+:root {
+  /* Hairlines are mixed from the TEXT colour, so they hold their weight on a
+     white card and on a near-black one alike. */
+  --line-faint: color-mix(in oklab, var(--color-text) 6%, transparent);
+  --line: color-mix(in oklab, var(--color-text) 10%, transparent);
+  --line-strong: color-mix(in oklab, var(--color-text) 16%, transparent);
+  --text-2: var(--color-muted);
+  --text-3: color-mix(in oklab, var(--color-muted) 74%, transparent);
+
+  /* The wash behind a state: one recipe per meaning. */
+  --tint-accent: color-mix(in oklab, var(--color-accent) 12%, transparent);
+  --tint-up: color-mix(in oklab, var(--color-up) 12%, transparent);
+  --tint-down: color-mix(in oklab, var(--color-down) 12%, transparent);
+  --tint-warn: color-mix(in oklab, var(--color-warn) 13%, transparent);
+  --tint-armed: color-mix(in oklab, var(--color-armed) 12%, transparent);
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-float: 0 0 0 1px var(--line-strong), 0 4px 12px rgb(0 0 0 / 0.08), 0 20px 48px -16px rgb(0 0 0 / 0.18);
+  --shadow-sheet: -12px 0 48px -16px rgb(0 0 0 / 0.24);
+  --ring: color-mix(in oklab, var(--color-accent) 45%, transparent);
+  --ring-soft: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  --sel: color-mix(in oklab, var(--color-text) 6%, transparent);
+  --scrim: rgb(0 0 0 / 0.3);
+
+  /* The native window buttons, when the window draws its own title bar
+     (main/index.ts turns on the Window Controls Overlay). The browser and a
+     window without the overlay leave these at 0. */
+  --wco-left: env(titlebar-area-x, 0px);
+  --wco-pad: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #0b0c0e;
+  --color-rail: #0e0f12;
+  --color-surface: #131418;
+  --color-surface-2: #1a1b20;
+  --color-surface-3: #25272d;
+  --color-border: #25272d;
+  --color-muted: #8b909a;
+  --color-text: #ececef;
+  --color-accent: #5b8def;
+  --color-btn: #ececef;
+  --color-btn-fg: #0b0c0e;
+  --color-armed: #f0554f;
+  --color-up: #2bb67e;
+  --color-down: #f0554f;
+  --color-warn: #e0952f;
+
+  /* Dark surfaces separate by less, so every line is mixed stronger. */
+  --line-faint: color-mix(in oklab, var(--color-text) 6.5%, transparent);
+  --line: color-mix(in oklab, var(--color-text) 10.5%, transparent);
+  --line-strong: color-mix(in oklab, var(--color-text) 17%, transparent);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-float: 0 0 0 1px var(--line-strong), 0 4px 12px rgb(0 0 0 / 0.4), 0 20px 48px -16px rgb(0 0 0 / 0.65);
+  --shadow-sheet: -12px 0 48px -16px rgb(0 0 0 / 0.6);
+  --sel: color-mix(in oklab, var(--color-text) 7%, transparent);
+  --scrim: rgb(0 0 0 / 0.55);
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-feature-settings: 'cv05' 1, 'cv08' 1, 'ss03' 1;
+    letter-spacing: -0.003em;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 26%, transparent);
+  }
+  /* Every figure that can change is tabular: a number must not change width
+     as it changes value, or a column of money jitters while it updates. */
+  .nums,
+  input[type='number'],
+  table,
+  time {
+    font-variant-numeric: tabular-nums;
+  }
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+    letter-spacing: -0.01em;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--color-text) 12%, transparent);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--color-text) 24%, transparent);
+    background-clip: content-box;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  button {
+    cursor: default;
+  }
+  .drag {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* ═══ Surfaces ══════════════════════════════════════════════════════════
+     `.panel` is structural chrome, separated by a hairline and never a
+     shadow. `.card` sits on the page; `.card-float` sits above it. */
+  .panel {
+    background: var(--color-rail);
+  }
+  .card {
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 1px var(--color-hairline);
+  }
+  .card-float {
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-float);
+  }
+  .hair-t {
+    box-shadow: inset 0 1px 0 var(--color-hairline);
+  }
+  .hair-b {
+    box-shadow: inset 0 -1px 0 var(--color-hairline);
+  }
+  .hair-r {
+    box-shadow: inset -1px 0 0 var(--color-hairline);
+  }
+  .divide-hair > * + * {
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  /* ═══ The title bar ═════════════════════════════════════════════════════
+     The app header doubles as the window's title bar. Its edges make room for
+     the native window buttons: on the right on Windows, on the left on macOS. */
+  .titlebar {
+    padding-left: max(16px, calc(var(--wco-left) + 12px));
+    padding-right: max(12px, calc(var(--wco-pad) + 8px));
+  }
+
+  /* ═══ Buttons ═══════════════════════════════════════════════════════════
+     One filled action per surface. Everything else is secondary or ghost.
+     Press gives back 3 % — the only motion a button makes. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 select-none whitespace-nowrap;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-base);
+    font-weight: 500;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-sm {
+    height: 28px;
+    padding: 0 10px;
+    font-size: var(--text-sm);
+  }
+  .btn-primary {
+    background: var(--color-btn);
+    color: var(--color-btn-fg);
+  }
+  .btn-primary:hover {
+    background: color-mix(in oklab, var(--color-btn) 86%, var(--color-bg));
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-text-2);
+  }
+  .btn-ghost:hover {
+    background: var(--sel);
+    color: var(--color-text);
+  }
+  /* The everyday secondary button: a faint fill, no outline to read. */
+  .btn-secondary {
+    background: color-mix(in oklab, var(--color-text) 6%, transparent);
+    color: var(--color-text);
+  }
+  .btn-secondary:hover {
+    background: color-mix(in oklab, var(--color-text) 10%, transparent);
+  }
+  /* A ghost button that removes something: grey until it is pointed at. */
+  .btn-ghost-danger {
+    background: transparent;
+    color: var(--color-text-2);
+  }
+  .btn-ghost-danger:hover {
+    background: var(--tint-armed);
+    color: var(--color-armed);
+  }
+  .btn-danger {
+    background: var(--tint-armed);
+    color: var(--color-armed);
+  }
+  .btn-danger:hover {
+    background: color-mix(in oklab, var(--color-armed) 20%, transparent);
+  }
+  .btn-danger-solid {
+    background: var(--color-armed);
+    color: #fff;
+  }
+  .btn-danger-solid:hover {
+    background: color-mix(in oklab, var(--color-armed) 88%, #000);
+  }
+  .btn-icon {
+    @apply inline-flex items-center justify-center shrink-0;
+    height: 28px;
+    width: 28px;
+    border-radius: var(--radius-sm);
+    color: var(--color-muted);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+  .btn-icon:hover {
+    background: var(--sel);
+    color: var(--color-text);
+  }
+  /* Destructive, but only once the pointer is on it: a red icon at rest is an
+     alarm the operator learns to ignore. */
+  .btn-icon-danger:hover {
+    background: var(--tint-armed);
+    color: var(--color-armed);
+  }
+  .btn-icon:active {
+    transform: scale(0.93);
+  }
+  .btn-icon:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  /* A link-weight action inside a line of text. */
+  .link {
+    color: var(--color-text-2);
+    text-decoration: underline;
+    text-decoration-color: var(--color-hairline-strong);
+    text-underline-offset: 3px;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .link:hover {
+    color: var(--color-text);
+    text-decoration-color: currentColor;
+  }
+
+  /* ═══ Fields ════════════════════════════════════════════════════════════ */
+  .input,
+  .textarea,
+  .select {
+    @apply w-full outline-none;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    font-size: var(--text-base);
+    box-shadow: 0 0 0 1px var(--color-hairline-strong);
+    transition:
+      box-shadow var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .input::placeholder,
+  .textarea::placeholder {
+    color: var(--color-text-3);
+  }
+  /* A key field types in monospace, but its prompt is a sentence. */
+  .input.mono::placeholder {
+    font-family: var(--font-sans);
+    letter-spacing: -0.003em;
+  }
+  .input:hover,
+  .textarea:hover,
+  .select:hover {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-text) 24%, transparent);
+  }
+  .input:focus,
+  .textarea:focus,
+  .select:focus {
+    box-shadow:
+      0 0 0 1px var(--color-accent),
+      0 0 0 3.5px var(--ring-soft);
+  }
+  .input:focus-visible,
+  .textarea:focus-visible,
+  .select:focus-visible {
+    outline: none;
+  }
+  .select {
+    appearance: none;
+    padding-right: 26px;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:
+      calc(100% - 14px) calc(50% + 1px),
+      calc(100% - 9px) calc(50% + 1px);
+    background-size:
+      5px 5px,
+      5px 5px;
+    background-repeat: no-repeat;
+  }
+  .label {
+    @apply block;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--color-text);
+  }
+  .hint {
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    line-height: 1.5;
+  }
+  /* A section's name: a quiet word above what it names, in sentence case. */
+  .eyebrow {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--color-text-3);
+  }
+
+  /* ═══ Segmented control ═════════════════════════════════════════════════ */
+  .seg {
+    @apply inline-flex items-center;
+    background: var(--color-surface-2);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-item {
+    @apply inline-flex items-center justify-center gap-1.5 flex-1 whitespace-nowrap;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: var(--radius-xs);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-muted);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  /* ═══ Tags and dots ═════════════════════════════════════════════════════
+     A tag is a quiet label for a fact about a thing (Paper, Crypto). State —
+     live, running, open — is a dot and a word, never a coloured slab. */
+  .tag {
+    @apply inline-flex items-center gap-1 whitespace-nowrap;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: var(--radius-xs);
+    font-size: var(--text-2xs);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--color-muted);
+    box-shadow: inset 0 0 0 1px var(--color-hairline);
+  }
+  .tag-accent {
+    color: var(--color-accent);
+    background: var(--tint-accent);
+    box-shadow: none;
+  }
+  .dot {
+    @apply inline-block shrink-0;
+    height: 6px;
+    width: 6px;
+    border-radius: 9999px;
+  }
+
+  /* ═══ The status bar ════════════════════════════════════════════════════ */
+  .statusbar {
+    @apply flex items-center gap-1 shrink-0;
+    height: var(--h-status);
+    padding: 0 8px;
+    font-size: var(--text-xs);
+    color: var(--color-text-3);
+    background: var(--color-rail);
+    box-shadow: inset 0 1px 0 var(--color-hairline);
+  }
+  .statusbar-item {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap min-w-0;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: var(--radius-xs);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  button.statusbar-item:hover {
+    background: var(--sel);
+    color: var(--color-text-2);
+  }
+
+  /* ═══ Sheets ════════════════════════════════════════════════════════════ */
+  .sheet-backdrop {
+    background: var(--scrim);
+    opacity: 1;
+    transition: opacity var(--dur-slow) var(--ease-drawer);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  /* Opens on `--dur-slow`, closes on `--dur`: a sheet the operator has
+     dismissed is already in the past and should not make them wait. */
+  .sheet-panel {
+    transform: translateX(0);
+    transition: transform var(--dur-slow) var(--ease-drawer);
+    box-shadow: var(--shadow-sheet);
+    @starting-style {
+      transform: translateX(100%);
+    }
+  }
+  [data-closing='true'] .sheet-backdrop {
+    opacity: 0;
+    transition-duration: var(--dur);
+  }
+  [data-closing='true'] .sheet-panel {
+    transform: translateX(100%);
+    transition-duration: var(--dur);
+  }
+  .fade-in {
+    opacity: 1;
+    transition: opacity var(--dur-slow) var(--ease-out);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+/* ── Real time: the hero chart's one-shot cues and the feed's row entry ──
+   Transform/opacity only, keyed per instant by the components, so each cue
+   plays once on the point it belongs to. Reduced motion turns them off. */
+.rt-slide,
+.rt-tag {
+  transition: transform 0.3s linear;
+}
+.rt-halo,
+.rt-ripple,
+.rt-bead-pop,
+.rt-cell-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+.rt-halo {
+  animation: rt-halo 2.4s ease-out infinite;
+}
+@keyframes rt-halo {
+  0% { transform: scale(1); opacity: 0.28; }
+  70%, 100% { transform: scale(2.8); opacity: 0; }
+}
+.rt-ripple {
+  vector-effect: non-scaling-stroke;
+  animation: rt-ripple 0.7s ease-out forwards;
+}
+@keyframes rt-ripple {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(5.3); opacity: 0; }
+}
+.rt-bead-pop { animation: rt-bead-pop 0.3s ease-out; }
+@keyframes rt-bead-pop { from { transform: scale(1.8); } to { transform: scale(1); } }
+.rt-riser { pointer-events: none; animation: rt-riser 0.9s ease-out forwards; }
+@keyframes rt-riser { from { opacity: 0.35; } to { opacity: 0; } }
+.rt-cell-pop { animation: rt-cell-pop 0.25s ease-out; }
+@keyframes rt-cell-pop { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
+.rt-row-new { animation: rt-row-in 0.25s ease-out both; }
+@keyframes rt-row-in { from { transform: translateY(-4px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* The verdict panel's bars and pins ease to their value, so a fresh answer is
+   seen arriving without anything flashing. */
+.rt-gauge { position: relative; transition: width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s; }
+.rt-pin { transition: left 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.3s; }
+
+/* Where a dragged row or tile would land: a 2 px accent edge on that side. */
+.rt-drop-t { box-shadow: inset 0 2px 0 0 var(--color-accent); }
+.rt-drop-b { box-shadow: inset 0 -2px 0 0 var(--color-accent); }
+.rt-drop-l { box-shadow: inset 2px 0 0 0 var(--color-accent); }
+.rt-drop-r { box-shadow: inset -2px 0 0 0 var(--color-accent); }
+.rt-pip-new { animation: rt-pip-in 0.4s ease-out; transform-origin: bottom; }
+@keyframes rt-pip-in { from { transform: scaleY(0.2); opacity: 0.4; } to { transform: scaleY(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .rt-slide, .rt-tag, .rt-gauge, .rt-pin { transition: none; }
+  .rt-halo, .rt-ripple, .rt-bead-pop, .rt-riser, .rt-cell-pop, .rt-row-new, .rt-pip-new { animation: none; }
+  .rt-halo, .rt-ripple, .rt-riser { opacity: 0; }
+}
+
+/* ═══ Splitter ═══════════════════════════════════════════════════════════
+   The drag handle between two panels (`common/Splitter.tsx`): a 9 px hit
+   area straddling the seam, drawing a 2 px line only on hover or while
+   dragging, in the accent — the seam itself stays a hairline. */
+.splitter {
+  position: relative;
+  flex: none;
+  width: 9px;
+  margin: 0 -4px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.splitter::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3.5px;
+  width: 2px;
+  border-radius: 1px;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+.splitter:hover::after {
+  background: color-mix(in oklab, var(--color-accent) 55%, transparent);
+}
+.splitter-active::after {
+  background: var(--color-accent);
+}
